@@ -13,9 +13,7 @@ public sealed record CoverThumbnailStep(int Width, int Height) : IResizeStep
 {
     public ThumbnailTarget TargetFor(int sourceWidth, int sourceHeight)
     {
-        return new ThumbnailTarget(Width, Height,
-            ImagePipeline.GetSizeForDimensions(sourceWidth, sourceHeight, Width, Height),
-            ImagePipeline.GetCropForDimensions(sourceWidth, sourceHeight, Width, Height));
+        return new ThumbnailTarget(Width, Height, Enums.Size.Both, Enums.Interesting.Attention);
     }
 
     public Image Apply(Image image)

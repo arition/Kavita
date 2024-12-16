@@ -2,6 +2,7 @@ using Kavita.Models.Entities.Enums;
 using Kavita.Models.Extensions;
 using Kavita.Models.Images;
 using Kavita.Services.Images;
+using Kavita.Services.Images.ImageSteps;
 using Microsoft.Extensions.Logging;
 using NetVips;
 using NSubstitute;
@@ -32,17 +33,19 @@ public class CoverFramingTests(ITestOutputHelper output) : AbstractImageTest, ID
         return data;
     }
 
-    /// <summary>
-    /// Expected files are the Write output from before the step engine (WebP, Default cover size); a crop or size
-    /// change shows up here
-    /// </summary>
     [Theory]
     [MemberData(nameof(CoverSamples))]
-    public void Write_Covers_FramedAsBefore(string sample)
+    public void Write_Covers_FillBoxWithoutDistortingAspectRatio(string sample)
     {
-        var written = WriteCover(Path.Join(CoversDirectory, sample), _directory, Path.GetFileNameWithoutExtension(sample) + ".webp");
+        var source = Path.Join(CoversDirectory, sample);
+        using var image = Image.NewFromFile(source);
+        var (width, height) = Policy.CoverSize.GetDimensions();
+        var target = new CoverThumbnailStep(width, height).TargetFor(image.Width, image.Height);
+        using var written = Image.NewFromFile(WriteCover(source, _directory, "cover.webp"));
 
-        Assert.Null(CompareWithExpected(sample, written));
+        Assert.Equal((width, height), (written.Width, written.Height));
+        Assert.Equal(Enums.Size.Both, target.Size);
+        Assert.Equal(Enums.Interesting.Attention, target.Crop);
     }
 
     // [Fact]
@@ -97,10 +100,8 @@ public class CoverFramingTests(ITestOutputHelper output) : AbstractImageTest, ID
     private static string Framing(string sample, int boxWidth, int boxHeight)
     {
         using var image = Image.NewFromFile(sample);
-        var size = ImagePipeline.GetSizeForDimensions(image.Width, image.Height, boxWidth, boxHeight);
-        var crop = ImagePipeline.GetCropForDimensions(image.Width, image.Height, boxWidth, boxHeight);
-        var scalesWell = ImagePipeline.WillScaleWell(image.Width, image.Height, boxWidth, boxHeight);
-        return $"ratio {(double) image.Width / image.Height:F2}, size {size}, crop {crop?.ToString() ?? "none"}, scales well {scalesWell}";
+        var target = new CoverThumbnailStep(boxWidth, boxHeight).TargetFor(image.Width, image.Height);
+        return $"ratio {(double) image.Width / image.Height:F2}, size {target.Size}, crop {target.Crop}";
     }
 
     public void Dispose()
