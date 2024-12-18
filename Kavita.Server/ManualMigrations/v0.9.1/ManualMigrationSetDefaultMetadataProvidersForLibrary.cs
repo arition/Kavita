@@ -24,6 +24,7 @@ public class ManualMigrationSetDefaultMetadataProvidersForLibrary: ManualMigrati
                 LibraryType.Image => MetadataProvider.Mangabaka,
                 LibraryType.LightNovel => MetadataProvider.Mangabaka,
                 LibraryType.ComicVine => MetadataProvider.ComicBookRoundup,
+                LibraryType.Flat => MetadataProvider.Mangabaka,
                 _ => throw new ArgumentOutOfRangeException()
             };
         }

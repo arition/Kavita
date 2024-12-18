@@ -21,6 +21,7 @@ public class ReadingItemService : IReadingItemService
     private readonly ImageParser _imageParser;
     private readonly BookParser _bookParser;
     private readonly PdfParser _pdfParser;
+    private readonly FlatParser _flatParser;
 
     public ReadingItemService(IArchiveService archiveService, IBookService bookService,
         IDirectoryService directoryService, ILogger<ReadingItemService> logger)
@@ -35,6 +36,7 @@ public class ReadingItemService : IReadingItemService
         _bookParser = new BookParser(directoryService, bookService, _basicParser);
         _comicVineParser = new ComicVineParser(directoryService);
         _pdfParser = new PdfParser(directoryService);
+        _flatParser = new FlatParser(directoryService);
 
     }
 
@@ -189,10 +191,11 @@ public class ReadingItemService : IReadingItemService
     }
 
     /// <summary>
-    /// The parser for a file. A book (epub) uses book metadata regardless of LibraryType
+    /// Selects the parser for a file, including library-specific overrides.
     /// </summary>
     private DefaultParser? ParserFor(string path, LibraryType type)
     {
+        if (_flatParser.IsApplicable(path, type)) return _flatParser;
         if (_comicVineParser.IsApplicable(path, type)) return _comicVineParser;
         if (_imageParser.IsApplicable(path, type)) return _imageParser;
         if (_bookParser.IsApplicable(path, type)) return _bookParser;
