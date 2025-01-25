@@ -55,7 +55,7 @@ export class CoverImageChooserComponent  {
   coverChanged = output<{ isDirty: boolean; fileName: string }>();
   resetClicked = output();
 
-  protected readonly acceptableExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif'].join(',');
+  protected readonly acceptableExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp', '.tif'].join(',');
 
   protected readonly volumeImages = signal<CoverImageOption[] | null>(null);
   protected readonly chapterImages = signal<CoverImageOption[] | null>(null);
