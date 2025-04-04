@@ -461,14 +461,26 @@ public class ArchiveService(
                         archivePath);
                     return null;
             }
+            var file = directoryService.FileSystem.FileInfo.New(archivePath);
+            var name = directoryService.FileSystem.Path.GetFileNameWithoutExtension(file.Name);
+            return ReadComicInfoSidecar(directoryService, file.DirectoryName, $"{name}.{ComicInfoFilename}");
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "[GetComicInfo] There was an exception when reading archive stream: {Filepath}", archivePath);
+            logger.LogWarning(ex, "[GetComicInfo] Could not read ComicInfo metadata for {Filepath}", archivePath);
             throw;
         }
+    }
 
-        return null;
+    internal static ComicInfo? ReadComicInfoSidecar(IDirectoryService directoryService, string? directory,
+        string fileName = ComicInfoFilename)
+    {
+        var fileSystem = directoryService.FileSystem;
+        var file = fileSystem.FileInfo.New(fileSystem.Path.Join(directory, fileName));
+        if (!file.Exists) return null;
+
+        using var stream = file.OpenRead();
+        return Deserialize(stream);
     }
 
     /// <summary>
