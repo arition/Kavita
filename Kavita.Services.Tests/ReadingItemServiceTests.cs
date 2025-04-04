@@ -44,6 +44,33 @@ public class ReadingItemServiceTests : AbstractFsTest
     private ParseFileResult ParseEpub() =>
         _readingItemService.ParseFile(EpubPath, EpubFolder, Root + "Fiction", LibraryType.Book, true);
 
+    [Theory]
+    [InlineData(true, "Sidecar")]
+    [InlineData(false, "Image Series")]
+    public void ParseFile_ImageSidecarRespectsMetadataSetting(bool enableMetadata, string expectedSeries)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var seriesPath = Path.Join(directory.FullName, "Image Series");
+        var sidecar = Path.Join(seriesPath, "ComicInfo.xml");
+        Directory.CreateDirectory(seriesPath);
+        try
+        {
+            File.WriteAllText(sidecar, "<ComicInfo><Series>Sidecar</Series></ComicInfo>");
+
+            var result = _readingItemService.ParseFile(Path.Join(seriesPath, "page.jpg"), seriesPath,
+                directory.FullName, LibraryType.Flat, enableMetadata);
+
+            Assert.Equal(expectedSeries, result.Info?.Series);
+            Assert.Null(result.Issue);
+        }
+        finally
+        {
+            File.Delete(sidecar);
+            Directory.Delete(seriesPath);
+            directory.Delete();
+        }
+    }
+
     [Fact]
     public void ParseFile_UnreadableComicInfo_IsImportedWithAnIssue()
     {

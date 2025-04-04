@@ -64,9 +64,15 @@ public class ReadingItemService : IReadingItemService
                 return comicInfo;
             }
 
-            if (Parser.IsComicInfoExtension(filePath))
+            if (Parser.IsArchive(filePath))
             {
                 return _archiveService.GetComicInfo(filePath);
+            }
+
+            if (Parser.IsImage(filePath))
+            {
+                var file = _directoryService.FileSystem.FileInfo.New(filePath);
+                return ArchiveService.ReadComicInfoSidecar(_directoryService, file.DirectoryName);
             }
         }
         catch (Exception ex)

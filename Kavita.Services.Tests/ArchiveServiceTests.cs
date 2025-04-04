@@ -32,6 +32,35 @@ public class ArchiveServiceTests
     }
 
     [Theory]
+    [InlineData(false, "Sidecar")]
+    [InlineData(true, "Embedded")]
+    public void GetComicInfo_PrefersEmbeddedMetadataAndFallsBackToSidecar(bool hasEmbedded, string expectedSeries)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var archivePath = Path.Join(directory.FullName, "volume.cbz");
+            using (var archive = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+            {
+                if (hasEmbedded)
+                {
+                    using var writer = new StreamWriter(archive.CreateEntry("ComicInfo.xml").Open());
+                    writer.Write("<ComicInfo><Series>Embedded</Series></ComicInfo>");
+                }
+            }
+
+            File.WriteAllText(Path.Join(directory.FullName, "volume.ComicInfo.xml"), "<ComicInfo><Series>Sidecar</Series></ComicInfo>");
+            Assert.Equal(expectedSeries, _archiveService.GetComicInfo(archivePath)?.Series);
+        }
+        finally
+        {
+            File.Delete(Path.Join(directory.FullName, "volume.cbz"));
+            File.Delete(Path.Join(directory.FullName, "volume.ComicInfo.xml"));
+            directory.Delete();
+        }
+    }
+
+    [Theory]
     [InlineData("flat file.zip", false)]
     [InlineData("file in folder in folder.zip", true)]
     [InlineData("file in folder.zip", true)]
