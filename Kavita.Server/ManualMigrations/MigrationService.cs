@@ -299,7 +299,19 @@ public class MigrationService(IUnitOfWork unitOfWork, DataContext context, IVers
 
         // The snapshot is a VACUUM INTO copy with no WAL, so the failed run's -wal must not be replayed onto it
         directoryService.DeleteFiles([databaseFile + "-shm", walFile]);
-        directoryService.CopyFileToDirectory(_snapshotFile, directoryService.ConfigDirectory);
+
+        // Copy then rename instead of overwriting in place. A connection that is still open keeps the old inode (Linux), so when it
+        // closes and checkpoints its WAL it writes into the replaced file rather than corrupting the restored one
+        var tempFile = databaseFile + ".restore";
+        try
+        {
+            fs.File.Copy(_snapshotFile, tempFile, true);
+            fs.File.Move(tempFile, databaseFile, true);
+        }
+        catch (Exception restoreEx)
+        {
+            logger.LogCritical(restoreEx, "Failed to copy the snapshot over {DatabaseFile}", databaseFile);
+        }
 
         var restored = !fs.File.Exists(walFile)
                        && fs.File.Exists(databaseFile)
